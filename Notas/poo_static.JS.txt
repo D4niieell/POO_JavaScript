@@ -1,0 +1,105 @@
+Esse código roda sem erros. Vou explicar o conceito de `static` e também apontar uma pequena inversão de sentido no comentário explicativo.
+
+  1. ⚠️ Correção no comentário
+
+```
+- Quando você decalara uma propriedade ou método com `static`, você precisa criar um objeto (instância) 
+de classe para acessa-lo. Em vez disso, você pode chamá-lo diretamente na classe.
+```
+
+Isso está com a lógica invertida. O certo seria:
+
+> Quando você declara uma propriedade ou método com `static`, você **não precisa** criar uma instância da classe para acessá-lo. Em vez disso, você pode chamá-lo diretamente na própria classe.
+
+Essa é justamente a diferença entre membros `static` e membros de instância: `static` pertence à classe em si (ex: `Pessoa.numeroDePessoas`), não a cada objeto criado com `new`.
+
+  2. A propriedade estática (`numeroDePessoas`)
+
+```javascript
+class Pessoa {
+    static numeroDePessoas = 0;
+
+    constructor(nome, idade) {
+        this.nome = nome;
+        this.idade = idade;
+        Pessoa.numeroDePessoas++;
+    }
+    ...
+}
+```
+
+- `static numeroDePessoas = 0` cria uma única propriedade compartilhada por **todas** as instâncias — ela não vive dentro de `pessoa1`, `pessoa2` etc., vive na própria classe `Pessoa`.
+- Toda vez que o `constructor` roda (ou seja, toda vez que alguém faz `new Pessoa(...)`), a linha `Pessoa.numeroDePessoas++` incrementa esse contador global.
+
+Isso é um uso clássico de `static`: manter um dado que faz sentido para a classe como um todo, não para um indivíduo específico — tipo "quantas pessoas foram criadas até agora".
+
+  3. O método estático (`saudacao`)
+
+```javascript
+static saudacao() {
+    console.log("Olá, eu sou uma classe!");
+}
+```
+
+Esse método só pode ser chamado como `Pessoa.saudacao()`. Se você tentar `pessoa1.saudacao()`, vai dar erro, porque métodos estáticos não existem nas instâncias — só na classe.
+
+  4. Rastreando o contador
+
+```javascript
+const pessoa1 = new Pessoa("Daniel", 20);
+const pessoa2 = new Pessoa("João Pedro", 18);
+const pessoa3 = new Pessoa("João Paulo", 25);
+
+console.log(Pessoa.numeroDePessoas);
+```
+
+Cada `new Pessoa(...)` incrementa o contador uma vez. Saída:
+
+```
+3
+```
+
+  5. Herança e membros estáticos
+
+```javascript
+class Aluno extends Pessoa {
+    constructor(nome, idade, matricula) {
+        super(nome, idade);
+        this.matricula = matricula;
+    }
+}
+const aluno1 = new Aluno("Pedro", 22, "456123");
+console.log(aluno1);
+```
+
+Ponto interessante aqui: `Aluno extends Pessoa`, então quando você chama `super(nome, idade)`, isso executa o `constructor` de `Pessoa` — e como esse constructor tem `Pessoa.numeroDePessoas++`, **criar um `Aluno` também incrementa o contador de `Pessoa`**.
+
+Ou seja, se você rodasse:
+
+```javascript
+console.log(Pessoa.numeroDePessoas); // 4 (não 3!)
+```
+
+depois de criar `aluno1`, o contador subiria para `4`, mesmo `aluno1` sendo tecnicamente um `Aluno`, não um `Pessoa` "puro". Isso acontece porque `numeroDePessoas` é herdado como propriedade estática — `Aluno.numeroDePessoas` aponta para o mesmo valor de `Pessoa.numeroDePessoas`, a menos que `Aluno` declare o seu próprio.
+
+O `console.log(aluno1)` no final vai mostrar:
+
+```
+Aluno { nome: 'Pedro', idade: 22, matricula: '456123' }
+```
+
+(o membro estático `numeroDePessoas` **não aparece** aqui, porque ele não pertence à instância — pertence à classe.)
+
+  Resumindo
+
+| | Instância (`this.x`) | Estático (`static x`) |
+
+|---|---|---|
+
+| Pertence a | cada objeto individual | à classe em si |
+
+| Acesso | `objeto.propriedade` | `Classe.propriedade` |
+
+| Compartilhado entre instâncias? | Não | Sim |
+
+| Bom para | dados próprios de cada objeto (nome, idade) | contadores, configs, métodos utilitários da classe |

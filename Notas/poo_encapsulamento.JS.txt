@@ -1,0 +1,106 @@
+Vou explicar essa aula sobre encapsulamento e depois apontar um problema que vai quebrar a execução.
+
+  1. O conceito de encapsulamento
+
+O comentário no topo já resume bem: encapsulamento é esconder os detalhes internos de um objeto e expor só o que é necessário. Isso protege o estado interno de mudanças descontroladas vindas de fora.
+
+  2. Propriedade privada (`#saldo`)
+
+```javascript
+class ContaBancaria {
+    #saldo;
+    ...
+```
+
+O `#` antes do nome torna `saldo` uma propriedade **privada** de verdade (não é só uma convenção, é imposto pelo motor do JavaScript). Isso significa:
+
+```javascript
+conta.#saldo // ❌ SyntaxError — nem sequer compila fora da classe
+```
+
+Só código escrito **dentro** da classe `ContaBancaria` pode ler ou escrever em `#saldo`.
+
+  3. O `constructor`
+
+```javascript
+constructor(titular, saldoInicial = 0) {
+    this.titular = titular;
+    this.#saldo = saldoInicial;
+}
+```
+
+- `titular` é pública (sem `#`), então pode ser acessada como `conta.titular`.
+- `saldoInicial = 0` é um valor padrão: se você não passar o segundo argumento, o saldo começa em 0.
+- `this.#saldo = saldoInicial` inicializa o campo privado.
+
+  4. O `get saldo()`
+
+```javascript
+get saldo() {
+    return this.#saldo;
+}
+```
+
+Isso é um **getter**. Ele permite ler `conta.saldo` como se fosse uma propriedade comum (sem parênteses), mas por trás dos panos está rodando esse método, que devolve o valor de `#saldo` de forma controlada — sem permitir escrita direta.
+
+```javascript
+console.log(conta.saldo); // 1000
+conta.saldo = 5000;       // não faz nada (não existe setter) ou dá erro em strict mode
+```
+
+Isso é encapsulamento na prática: você lê, mas não escreve diretamente.
+
+  5. O método `depositar`
+
+```javascript
+depositar(valor) {
+    if (valor <= 0) {
+        throw new Error("O valor do deposito deve ser maior que 0")
+    }
+    this.#saldo += valor;
+    return this.#saldo;
+}
+```
+
+Valida a entrada (rejeita valores zero ou negativos) e só então altera `#saldo`. É exatamente esse tipo de controle que o encapsulamento viabiliza — ninguém de fora pode alterar `#saldo` sem passar por essa validação.
+
+  6. ⚠️ O bug: `conta.sacar(50)`
+
+```javascript
+conta.sacar(50);
+```
+
+A classe `ContaBancaria` **não tem** um método `sacar`. Só existe `depositar` e o getter `saldo`. Isso vai lançar:
+
+```
+TypeError: conta.sacar is not a function
+```
+
+e o script vai quebrar nessa linha (o último `console.log(conta.saldo)` nunca vai rodar).
+
+  Correção — implementando `sacar`
+
+Seguindo a mesma lógica de `depositar`, faz sentido validar que o valor é positivo e que há saldo suficiente:
+
+```javascript
+sacar(valor) {
+    if (valor <= 0) {
+        throw new Error("O valor do saque deve ser maior que 0");
+    }
+    if (valor > this.#saldo) {
+        throw new Error("Saldo insuficiente");
+    }
+    this.#saldo -= valor;
+    return this.#saldo;
+}
+```
+
+Com isso, a execução completa ficaria:
+
+```javascript
+console.log(conta.saldo);   // 1000
+conta.depositar(100);
+console.log(conta.saldo);   // 1100
+conta.sacar(50);
+console.log(conta.saldo);   // 1050
+```

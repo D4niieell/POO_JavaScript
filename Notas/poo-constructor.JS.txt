@@ -1,0 +1,89 @@
+Vou explicar o código parte por parte.
+
+  1. A classe `Person`
+
+```javascript
+class Person {
+    constructor (nome, idade) {
+        this.nome = nome;
+        this.idade = idade;
+    }
+};
+```
+
+Isso define uma classe chamada `Person`. O `constructor` é um método especial que roda automaticamente toda vez que você cria um novo objeto com `new Person(...)`. Ele recebe os parâmetros `nome` e `idade` e os guarda no próprio objeto usando `this.nome` e `this.idade`.
+
+`this` aqui se refere à instância que está sendo criada.
+
+  2. Criando instâncias
+
+```javascript
+const person1 = new Person("Daniel", 20);
+const person2 = new Person("João Pedro", 19);
+```
+
+O `new` chama o constructor e cria dois objetos independentes:
+
+```
+person1 → { nome: "Daniel", idade: 20 }
+person2 → { nome: "João Pedro", idade: 19 }
+```
+
+Cada `console.log` vai mostrar isso (junto com a indicação de que são instâncias de `Person`).
+
+  3. O objeto `objeto` (aqui tem um bug)
+
+```javascript
+const objeto = {
+    person: (nome, idade) => {
+        return {
+            nome: nome,
+            nome: idade,   // ⚠️ problema aqui
+        };
+    },
+};
+```
+
+Essa é uma forma **alternativa** de criar objetos: uma *factory function* (função fábrica) dentro de um objeto, em vez de usar `class`. Ela recebe `nome` e `idade` e deveria retornar um objeto com essas duas propriedades.
+
+**O bug:** a chave `nome` está repetida — deveria ser `idade: idade` na segunda linha. Como em JavaScript uma chave duplicada em um objeto literal simplesmente sobrescreve a anterior, o resultado real é:
+
+```javascript
+{ nome: idade }
+```
+
+Ou seja, a propriedade `nome` fica sobrescrita pelo valor de `idade`, e a informação original de `nome` (o texto) se perde. Correção:
+
+```javascript
+const objeto = {
+    person: (nome, idade) => {
+        return {
+            nome: nome,
+            idade: idade,
+        };
+    },
+};
+```
+
+ 4. Class vs. Factory function
+
+O código está, na prática, comparando duas formas de "fabricar" objetos parecidos:
+
+| | `class` (constructor) | função fábrica dentro de objeto |
+
+|---|---|---|
+
+| Sintaxe | `new Person(nome, idade)` | `objeto.person(nome, idade)` |
+
+| Cria instância de uma classe? | Sim (`person1 instanceof Person`) | Não, é só um objeto comum |
+
+| Suporta métodos/herança fácil | Sim | Menos direto |
+
+ 5. Sobre os comentários de vantagens/desvantagens
+
+Esses comentários estão genéricos e, no caso de classes em JS, um pouco imprecisos — vale um comentário rápido:
+
+- **Vantagens reais** de `class`: sintaxe clara para criar múltiplos objetos com a mesma "forma", suporte nativo a herança (`extends`), métodos ficam organizados junto com os dados.
+- **"Desvantagens"** como "mais verboso" ou "mais difícil de ler" são discutíveis — geralmente classes deixam o código *mais* legível quando você tem vários objetos parecidos. A real desvantagem de `class` em JS é que, por baixo dos panos, ainda é baseada em protótipos (não é uma classe "de verdade" como em Java/C#), o que pode confundir quem vem de outras linguagens.
+
+Se quiser, posso corrigir o bug do `objeto` e reescrever o arquivo completo funcionando.

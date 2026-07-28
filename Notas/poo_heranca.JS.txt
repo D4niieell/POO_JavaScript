@@ -1,0 +1,82 @@
+Esse código está correto e funciona sem erros. Vou explicar cada parte.
+
+## 1. A classe pai (`Person`)
+
+```javascript
+class Person {
+    constructor (nome, idade) {
+        this.nome = nome;
+        this.idade = idade;
+    }
+
+    saudacao() {
+        console.log(`Olá, meu nome é ${this.nome} e eu tenho ${this.idade} anos.`);
+    }
+};
+```
+
+Nada novo aqui: `Person` é a classe "pai" (ou "super classe"), com um constructor e um método `saudacao()`.
+
+## 2. A classe filha (`Aluno extends Person`)
+
+```javascript
+class Aluno extends Person {
+    constructor (nome, idade, matrícula) {
+        super (nome, idade);
+        this.matrícula = matrícula;
+    }
+
+    estudar() {
+        console.log(`${this.nome} está estudando com a matrícula ${this.matrícula}.`);
+    } 
+}
+```
+
+- `extends Person` diz que `Aluno` **herda** tudo que `Person` tem — propriedades e métodos.
+- `super(nome, idade)` chama o constructor da classe pai (`Person`), passando `nome` e `idade` para que ele faça o trabalho de inicializar essas duas propriedades. Isso é obrigatório: em uma subclasse, você **precisa** chamar `super(...)` antes de usar `this`, senão o JavaScript lança um erro.
+- Depois do `super`, `Aluno` adiciona sua própria propriedade extra: `matrícula`.
+- `estudar()` é um método **novo**, que só existe em `Aluno` — `Person` não tem esse método.
+
+## 3. Usando a herança
+
+```javascript
+const aluno = new Aluno("Daniel", 20, 123.456);
+aluno.saudacao();
+aluno.estudar();
+```
+
+Saída:
+
+```
+Olá, meu nome é Daniel e eu tenho 20 anos.
+Daniel está estudando com a matrícula 123.456.
+```
+
+Repare que `aluno.saudacao()` funciona mesmo esse método estando definido só em `Person` — é exatamente isso que a herança proporciona: `Aluno` reaproveita o comportamento do pai sem precisar reescrevê-lo.
+
+## 4. ⚠️ Um detalhe sutil sobre `123.456`
+
+```javascript
+new Aluno("Daniel", 20, 123.456)
+```
+
+Aqui `123.456` não é um texto tipo "matrícula 123456" — é um **número decimal** (float), onde o ponto é separador decimal. Ou seja, `matrícula` vale literalmente `123.456` (cento e vinte e três vírgula quatrocentos e cinquenta e seis), e não "123456" como provavelmente era a intenção.
+
+Se a ideia era representar o número de matrícula `123456`, o correto seria:
+
+```javascript
+const aluno = new Aluno("Daniel", 20, 123456);
+// ou, se quiser manter como identificador (não um número matemático):
+const aluno = new Aluno("Daniel", 20, "123456");
+```
+
+Isso não quebra o código — é só um detalhe de "matemática silenciosa" que pode confundir quem lê a saída depois.
+
+## 5. Resumindo o mecanismo
+
+| Conceito | O que faz |
+|---|---|
+| `extends` | Declara que uma classe herda de outra |
+| `super(...)` | Chama o constructor da classe pai |
+| Métodos herdados | `Aluno` usa `saudacao()` sem redefini-la |
+| Métodos próprios | `Aluno` adiciona `estudar()`, exclusivo dela |

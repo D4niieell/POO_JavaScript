@@ -1,0 +1,93 @@
+Esse código está correto e roda sem erros (o espaço em `.toFixed(2)` é só um espaço extra antes do ponto, o que o JS ignora tranquilamente). Vou explicar a estrutura e o conceito de polimorfismo que ele demonstra.
+
+  1. A classe base (`Forma`) — o "contrato"
+
+```javascript
+class Forma {
+    calcularArea() {
+        throw new Error("Implemente o método calcularArea().");
+    }
+
+    descrever() {
+        return `${this.constructor.name} tem área de ${this.calcularArea()}`;
+    }
+}
+```
+
+- `calcularArea()` aqui é como um **método abstrato**: JavaScript não tem uma palavra-chave oficial para "abstrato", então a convenção é definir o método na classe pai e fazê-lo lançar um erro se alguém esquecer de sobrescrevê-lo numa subclasse.
+- `descrever()` é o método interessante: ele chama `this.calcularArea()` **sem saber qual classe está por trás de `this`**. Quem decide o que `calcularArea()` faz de fato é a subclasse.
+- `this.constructor.name` pega dinamicamente o nome da classe da instância atual (`"Circulo"`, `"Quadrado"`, etc.) — útil para não ter que escrever isso manualmente em cada subclasse.
+
+  2. As subclasses — cada uma com sua própria implementação
+
+```javascript
+class Circulo extends Forma {
+    calcularArea() {
+        return Number((Math.PI * this.raio ** 2).toFixed(2));
+    }
+}
+
+class Quadrado extends Forma {
+    calcularArea() {
+        return this.lado ** 2;
+    }
+}
+
+class Retangulo extends Forma {
+    calcularArea() {
+        return this.largura * this.altura;
+    }
+}
+```
+
+Cada subclasse **sobrescreve** (`override`) `calcularArea()` com sua própria fórmula matemática:
+- `Circulo`: π × raio², arredondado para 2 casas decimais.
+- `Quadrado`: lado².
+- `Retangulo`: largura × altura.
+
+Isso é o núcleo do polimorfismo: o **mesmo nome de método**, `calcularArea()`, se comporta de forma diferente dependendo da classe.
+
+  3. Polimorfismo em ação no `forEach`
+
+```javascript
+const formas = [
+    new Circulo(5),
+    new Quadrado(4),
+    new Retangulo(3, 6)
+];
+
+formas.forEach((forma) => {
+    console.log(forma.descrever());
+});
+```
+
+Aqui está o ponto-chave: o array `formas` mistura três tipos diferentes de objetos. O laço `forEach` chama `forma.descrever()` em cada um, sem nenhum `if` ou `switch` perguntando "que tipo de forma é essa?". Cada objeto sabe responder por si mesmo, executando a versão de `calcularArea()` que pertence à sua própria classe.
+
+Saída:
+
+```
+Circulo tem área de 78.54
+Quadrado tem área de 16
+Retangulo tem área de 18
+```
+
+  4. Por que isso é útil
+
+Sem polimorfismo, você precisaria escrever algo assim, cheio de condicionais:
+
+```javascript
+formas.forEach((forma) => {
+    if (forma instanceof Circulo) {
+        console.log(`Área do círculo: ${Math.PI * forma.raio ** 2}`);
+    } else if (forma instanceof Quadrado) {
+        console.log(`Área do quadrado: ${forma.lado ** 2}`);
+    }
+    // ... e assim por diante
+});
+```
+
+Com polimorfismo, o código que **usa** as formas (`descrever()`, o `forEach`) fica desacoplado dos detalhes de **como** cada forma calcula sua área. Se amanhã você criar uma classe `Triangulo`, basta implementar `calcularArea()` nela — nenhum outro código precisa mudar.
+
+  5. Pequeno detalhe sobre `throw` em `Forma`
+
+Vale notar: como toda subclasse aqui implementa `calcularArea()`, o `throw new Error(...)` na classe `Forma` nunca é executado nesse exemplo — ele só serviria de proteção caso alguém criasse `new Forma()` diretamente e chamasse `calcularArea()` sem sobrescrever, ou criasse uma subclasse incompleta.
